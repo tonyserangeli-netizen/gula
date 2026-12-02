@@ -139,7 +139,7 @@ label input,label select{margin-top:4px;font-weight:400}
 .modal[hidden]{display:none}
 .mbox{background:var(--bg);border-radius:20px;padding:22px;width:min(520px,100%);max-height:92vh;overflow:auto}
 #toast{position:fixed;left:50%;bottom:20px;transform:translate(-50%,120px);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;font-weight:600;transition:transform .25s;z-index:30;max-width:92vw}
-#toast.on{transform:translate(-50%,0)}
+#toast.on{transform:translate(-50%,0)}#toast:empty{display:none}
 .foot{color:var(--mut);font-size:13px;text-align:center;padding:0 16px 24px}
 pre,.scroll{overflow-x:auto}
 @media(max-width:900px){#tabs{order:3;flex-basis:100%}.who{margin-left:auto}.cols{grid-template-columns:minmax(0,1fr)}.panel{position:static;max-height:none}}
@@ -164,6 +164,15 @@ pre,.scroll{overflow-x:auto}
 .addt{flex-wrap:wrap;align-items:center;margin:10px 0 6px}.chk{display:flex;gap:8px;align-items:center;font-weight:600;margin:12px 0 0}.chk input{width:22px;height:22px;min-height:0;margin:0}
 .ingn{margin-top:14px;padding-top:4px;border-top:1px solid var(--line)}.ingg{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr) auto;gap:8px;align-items:end}.ingg label{margin:0}
 @media(max-width:600px){.ingg{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.ingg label:first-child,.ingg .btn{grid-column:1/-1}}
+.qrbox{background:#fff;border-radius:16px;padding:12px;max-width:300px;margin:8px 0}.qrbox svg{display:block;width:100%;height:auto}
+.lst{padding-left:18px}.lst li{margin:6px 0}
+#print{display:none}
+.pub{max-width:720px;margin:0 auto}.pubev{background:var(--a);color:#1d1512;border-radius:14px;padding:12px 16px;margin-bottom:12px}
+.pubnav{position:sticky;top:0;background:var(--bg);z-index:3;padding:8px 2px;margin:0 -2px}.pubnav .pill{text-decoration:none;color:var(--ink)}
+.pcat{scroll-margin-top:64px}.pcat h2{font-size:24px;margin:26px 0 8px;color:var(--p)}
+.pp{display:flex;justify-content:space-between;gap:16px;padding:12px 0;border-bottom:1px dashed var(--line)}.pp b{font-size:17px}.pp p{margin:2px 0 0;color:var(--mut);font-size:14px}.pp span{font-weight:700;white-space:nowrap;font-size:17px}
+body.pubm .top{position:static}
+@media print{body>*{display:none!important}#print{display:flex!important;justify-content:center;align-items:center;min-height:95vh}.cartel{text-align:center;font-family:Archivo,sans-serif;color:#000}.cl1{font-size:64px;font-weight:900;letter-spacing:.05em}.cl2{font-size:20px;margin-bottom:24px}.clq{width:420px;margin:0 auto}.clq svg{width:100%;height:auto}.cl3{font-size:28px;font-weight:700;margin-top:18px}}
 @media(prefers-reduced-motion:reduce){#toast{transition:none}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
@@ -179,6 +188,8 @@ pre,.scroll{overflow-x:auto}
 <div id="modal" class="modal" hidden><div class="mbox" id="mbox" role="dialog" aria-modal="true"></div></div>
 <div id="toast" role="status"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<div id="print" aria-hidden="true"></div>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -253,7 +264,7 @@ async function cargar(){
   const[lo,ma,it,ve,pt,ch,ci,sa,sm]=rs.map(r=>r.data),c=lo.config||{};
   const N={localId:L,rol:S?.rol||DEV.rol||'mozo',yo:S?.yo||DEV.yo||''};
   CFGK.forEach(k=>N[k]=c[k]??(k==='cfg'?{}:[]));
-  N.codigo=lo.codigo||'';N.evActivo=lo.ev_activo||null;N.caja=lo.caja||{abierta:false};
+  N.codigo=lo.codigo||'';N.publico=lo.publico||'';N.evActivo=lo.ev_activo||null;N.caja=lo.caja||{abierta:false};
   N.prep={fecha:lo.prep_fecha||hoy(),plantilla:lo.prep_plantilla||'',tareas:pt.map(r=>({id:r.id,texto:r.texto,antes:r.antes,xp:+r.xp,unidad:r.unidad,hecha:r.hecha,quien:r.quien,hora:ms(r.hora)}))};
   N.abiertas={};ma.forEach(m=>N.abiertas[m.mesa]={t0:ms(m.t0),cuenta:m.cuenta,items:[]});
   it.sort((a,b)=>ms(a.t0)-ms(b.t0)).forEach(r=>{const a=N.abiertas[r.mesa]||(N.abiertas[r.mesa]={t0:ms(r.t0),cuenta:false,items:[]});a.items.push({id:r.id,prod:r.prod,cant:r.cant,nota:r.nota,estado:r.estado,t0:ms(r.t0),tl:ms(r.tl)})});
@@ -322,7 +333,7 @@ const trad=m=>ERR[m]||(/at least 6/.test(m)?'La contraseña tiene que tener al m
 function sinTabs(){$('#tabs').innerHTML='';$('#who').hidden=true}
 function pantallaLogin(msg,ok){sinTabs();$('#app').innerHTML=`<div class="card login"><h2>Bienvenido</h2><p class="mut">No hace falta mail ni contraseña. Cada local tiene un código: con ese código entra cualquier celular, tablet o compu del equipo.</p>
   <form data-act="unirse"><h3>Ya tengo un código</h3><label>Código del local<input name="c" placeholder="Ej.: GULA-7K3P" autocapitalize="characters" autocomplete="off" required></label><div class="row"><button class="btn big">Entrar al local</button></div></form>
-  <form data-act="crear" style="margin-top:22px;border-top:1px solid var(--line);padding-top:6px"><h3>Crear un local nuevo</h3><p class="mut">Arranca con carta, mesas, insumos, recetas y listas de ejemplo que después cambiás en Ajustes.</p><label>Nombre del lugar<input name="n" value="GULA" required></label><div class="row"><button class="btn g big">Crear local</button></div></form>${msg?`<div class="msg${ok?' ok':''}">${esc(msg)}</div>`:''}</div>`}
+  <details style="margin-top:22px;border-top:1px solid var(--line);padding-top:12px"><summary class="mut" style="cursor:pointer">¿Sos el dueño y querés crear un local nuevo? Tocá acá</summary><form data-act="crear"><h3>Crear un local nuevo</h3><p class="mut"><b>Si te pasaron un código, no crees uno nuevo:</b> escribilo arriba.</p><p class="mut">Arranca con carta, mesas, insumos, recetas y listas de ejemplo que después cambiás en Ajustes.</p><label>Nombre del lugar<input name="n" value="GULA" required></label><div class="row"><button class="btn g big">Crear local</button></div></form></details>${msg?`<div class="msg${ok?' ok':''}">${esc(msg)}</div>`:''}</div>`}
 const pantallaCrear=pantallaLogin;
 async function sesion(){const{data:{session}}=await sb.auth.getSession();if(session)return true;const r=await sb.auth.signInAnonymously();if(r.error){pantallaLogin('No se pudo conectar: '+trad(r.error.message));return false}return true}
 async function entrar(){
@@ -334,7 +345,25 @@ async function entrar(){
   try{await cargar();online=true;render()}catch(e){online=false;if(!S)$('#app').innerHTML='<div class="card login"><h2>Sin conexión</h2><p class="mut">Hace falta internet la primera vez que abrís la app en este dispositivo.</p></div>'}
   estado();suscribir();flush();
 }
+const PUB=new URLSearchParams(location.search).get('carta');
+const money=(n,m)=>(m||'$')+' '+Math.round(+n||0).toLocaleString('es-AR');
+async function cartaPublica(){
+  sinTabs();document.querySelector('.foot').hidden=true;document.body.classList.add('pubm');
+  if(!sb){$('#app').innerHTML='<div class="card login"><h2>Sin conexión</h2><p class="mut">Conectate a internet para ver la carta.</p></div>';return}
+  const r=await sb.rpc('carta_publica',{p:PUB});
+  if(r.error||!r.data){$('#app').innerHTML='<div class="card login"><h2>Carta no disponible</h2><p class="mut">Revisá el código QR o preguntale al personal.</p></div>';return}
+  const d=r.data,c=d.cfg||{},ev=d.evento,st=document.documentElement.style;
+  st.setProperty('--p',c.primario||'#c8402a');st.setProperty('--a',c.acento||'#f4b41a');
+  const nom=c.nombre||d.nombre||'';$('#bname').textContent=nom;$('#blema').textContent=c.lema||'';$('#logo').textContent=nom.trim().charAt(0).toUpperCase();document.title=nom+' · Carta';
+  const ok=p=>p.activo!==false&&(!p.evento||(ev&&ev.tipo===p.evento));
+  const cs=(d.cats||[]).map(k=>[k,(d.prods||[]).filter(p=>p.cat===k.id&&ok(p))]).filter(x=>x[1].length);
+  $('#app').innerHTML=`<div class="pub">${ev?`<div class="pubev">Hoy: <b>${esc(ev.nombre||'Evento')}</b>${ev.hora?' · '+esc(ev.hora)+' h':''}</div>`:''}
+  <nav class="catf pubnav">${cs.map(([k])=>`<a class="pill" href="#c-${esc(k.id)}">${esc(k.nombre)}</a>`).join('')}</nav>
+  ${cs.map(([k,ps])=>`<section id="c-${esc(k.id)}" class="pcat"><h2>${esc(k.nombre)}</h2>${ps.map(p=>`<div class="pp"><div><b>${esc(p.nombre)}</b>${p.desc?`<p>${esc(p.desc)}</p>`:''}</div><span>${money(p.precio,c.moneda)}</span></div>`).join('')}</section>`).join('')||'<div class="vacio">La carta se está actualizando.</div>'}
+  <p class="mut" style="text-align:center;margin-top:28px">Precios actualizados al ${new Date().toLocaleString('es-AR',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})}</p></div>`;
+}
 async function boot(){
+  if(PUB){cartaPublica();setInterval(()=>{if(!document.hidden)cartaPublica()},60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)cartaPublica()});return}
   if(!sb){online=false;if(S&&LOCAL){$('#who').hidden=false;render();estado()}else{sinTabs();$('#app').innerHTML='<div class="card login"><h2>Sin conexión</h2><p class="mut">Hace falta internet para abrir la app por primera vez.</p></div>'}
     addEventListener('online',()=>location.reload());return}
   const{data:{session}}=await sb.auth.getSession();
@@ -366,7 +395,7 @@ const semaf=it=>{const m=mins(it.t0),tp=+P(it.prod).tiempo||10;return m<=tp?'ok'
 const estM=id=>{const a=S.abiertas[id];if(!a)return'libre';if(a.cuenta)return'cuenta';if(a.items.some(i=>i.estado==='listo'))return'listo';return'ocupada'};
 const ESTL={libre:'Libre',ocupada:'Ocupada',cuenta:'Pidió la cuenta',listo:'Hay platos listos'};
 const EST={pendiente:'En espera',prep:'Preparando',listo:'Listo',entregado:'Entregado'};
-const TABS=[['mozo','Mozo'],['cocina','Cocina'],['barra','Barra'],['stock','Stock'],['caja','Caja'],['dueno','Dueño'],['ajustes','Ajustes']];
+const TABS=[['mozo','Mozo'],['cocina','Cocina'],['barra','Barra'],['stock','Stock'],['caja','Caja'],['dueno','Dueño'],['qr','Carta QR'],['ajustes','Ajustes']];
 const fN=n=>(+n||0).toLocaleString('es-AR',{maximumFractionDigits:2});
 const I=id=>(S.insumos||[]).find(x=>x.id===id)||{nombre:'(insumo borrado)',unidad:'',minimo:0,costo:0};
 const stk=id=>+(S.stock||{})[id]||0;
@@ -416,12 +445,13 @@ function prodHTML(){const p=U.pe;const cats=S.cats.filter(c=>!U.peDest||c.destin
   return`<h2>${U.peNuevo?'Producto nuevo':'Editar producto'}</h2>
   <label>Nombre<input id="pe_n" value="${esc(p.nombre)}" placeholder="Ej.: Sándwich de bondiola"></label>
   <div class="grid2"><label>Precio<input id="pe_p" type="number" inputmode="decimal" value="${esc(p.precio||'')}"></label><label>Minutos que tarda<input id="pe_t" type="number" inputmode="numeric" value="${esc(p.tiempo||10)}"></label></div>
+  <label>Descripción para la carta (opcional)<textarea id="pe_d" rows="2" placeholder="Ej.: con cheddar, panceta y papas">${esc(p.desc||'')}</textarea></label>
   <label>Categoría<select id="pe_c">${opts((cats.length?cats:S.cats).map(c=>[c.id,c.nombre+' (va a '+c.destino+')']),p.cat)}</select></label>
   <label>Se vende<select id="pe_e">${opts(tiposO('Siempre').map(([k,n])=>[k,k?'Solo en '+n:n]),p.evento||'')}</select></label>
   <label class="chk"><input type="checkbox" id="pe_a"${p.activo!==false?' checked':''}> Disponible</label>
   ${U.peNuevo?'':`<p class="mut">${(p.receta||[]).length?'Receta: '+p.receta.map(r=>esc(I(r.insumo).nombre)+' '+fN(r.cant)+' '+esc(I(r.insumo).unidad)).join(', ')+(al?' · alcanza para '+al.n:''):'Todavía no tiene receta.'}</p>`}
   <div class="row end">${U.peNuevo?'':'<button class="btn g" data-act="delprod">Borrar</button><button class="btn g" data-act="prodrec">Editar receta</button>'}<button class="btn g" data-act="close">Cancelar</button><button class="btn" data-act="confprod">Guardar</button></div>`}
-function leerProd(){const p=U.pe;p.nombre=$('#pe_n').value.trim()||'Producto sin nombre';p.precio=+$('#pe_p').value||0;p.tiempo=+$('#pe_t').value||10;p.cat=$('#pe_c').value;p.evento=$('#pe_e').value;p.activo=$('#pe_a').checked;return p}
+function leerProd(){const p=U.pe;p.nombre=$('#pe_n').value.trim()||'Producto sin nombre';p.precio=+$('#pe_p').value||0;p.tiempo=+$('#pe_t').value||10;p.cat=$('#pe_c').value;p.desc=$('#pe_d').value.trim();p.evento=$('#pe_e').value;p.activo=$('#pe_a').checked;return p}
 function tareaHTML(){const t=S.prep.tareas[U.te];if(!t)return'';return`<h2>Editar tarea</h2>
   <label>Qué hay que hacer<input id="te_t" value="${esc(t.texto)}"></label>
   <label class="chk"><input type="checkbox" id="te_a"${t.antes?' checked':''}> Se hace el día anterior (descongelar, marinar…)</label>
@@ -432,6 +462,13 @@ function movHTML(){const i=I(U.mv.id),s=U.mv.s;return`<h2>${s>0?'Entró':'Se us�
   <label>${s>0?'Tipo':'Motivo'}<select id="mvt">${opts(s>0?[['compra','Compra / entrega del proveedor'],['ajuste','Ajuste de conteo']]:[['consumo','Se usó'],['merma','Se tiró / merma'],['ajuste','Ajuste de conteo']],s>0?'compra':'consumo')}</select></label>
   <label>Nota (opcional)<input id="mvn" placeholder="${s>0?'Ej.: proveedor, factura':'Ej.: se quemó'}"></label>
   <div class="row end"><button class="btn g" data-act="close">Cancelar</button><button class="btn" data-act="confmov">${s>0?'Sumar al stock':'Descontar'}</button></div>`}
+const urlCarta=()=>location.origin+location.pathname+'?carta='+encodeURIComponent(S.publico||'');
+function qrObj(url){if(typeof qrcode==='undefined')return null;const q=qrcode(0,'M');q.addData(url);q.make();return q}
+const qrSVG=url=>{const q=qrObj(url);return q?q.createSvgTag({cellSize:8,margin:2,scalable:true,alt:'Código QR de la carta'}):'<p class="mut">Hace falta internet para generar el QR.</p>'};
+V.qr=()=>{if(!S.publico)return'<div class="vacio">Cargando…</div>';const url=urlCarta();
+  return`<div class="g2"><section class="sect"><h3>Código QR de la carta</h3><p class="mut">Imprimilo y ponelo en las mesas. Es siempre el mismo: si cambiás precios o productos, la carta se actualiza sola.</p><div class="qrbox">${qrSVG(url)}</div><p class="mut" style="word-break:break-all">${esc(url)}</p>
+  <div class="row"><button class="btn" data-act="qrpng">Descargar QR</button><button class="btn g" data-act="qrprint">Imprimir cartel</button><button class="btn g" data-act="copurl">Copiar enlace</button></div><div class="row"><a class="btn a" href="${esc(url)}" target="_blank" rel="noopener">Ver la carta como el cliente</a></div></section>
+  <section class="sect"><h3>Qué ve el cliente</h3><ul class="mut lst"><li>La carta con tus colores, por categoría, con descripción y precio.</li><li>Lo que marcás como agotado desaparece al instante.</li><li>Los platos de evento (Sunset, Peña) aparecen solo con el modo evento activo.</li><li>La descripción de cada producto se carga en Cocina o Barra → Productos → Editar.</li><li>No ve stock, costos, recetas, ventas ni el código del local.</li></ul></section></div>`};
 V.cocina=()=>estacion('cocina');V.barra=()=>estacion('barra');
 function estacion(d){
   const sub=U.sub[d],subs=d==='cocina'?[['com','Comandas'],['prep','Preparación del día'],['ago','Productos']]:[['com','Comandas'],['prep','Preparación del día'],['ago','Productos']];
@@ -599,6 +636,10 @@ const CLICK={
   del:b=>{const L=EDS[b.dataset.e]?.get();if(L)L.splice(+b.dataset.i,1)},
   addrow:b=>{const E=EDS[b.dataset.e];if(E)E.get().push(E.make())},
   copcod:()=>{const t='App '+(S.cfg.nombre||'')+': '+location.href.split('#')[0]+'\nCódigo del local: '+S.codigo;try{navigator.clipboard.writeText(t).then(()=>toast('Copiado: pegalo en WhatsApp'),()=>toast('No se pudo copiar'))}catch(e){toast('No se pudo copiar')}},
+  copurl:()=>{try{navigator.clipboard.writeText(urlCarta()).then(()=>toast('Enlace de la carta copiado'),()=>toast('No se pudo copiar'))}catch(e){toast('No se pudo copiar')}},
+  qrpng:()=>{const q=qrObj(urlCarta());if(!q)return toast('Hace falta internet');const n=q.getModuleCount(),s=16,m=4,cv=document.createElement('canvas');cv.width=cv.height=(n+2*m)*s;const x=cv.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,cv.width,cv.height);x.fillStyle='#000';for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(q.isDark(r,c))x.fillRect((c+m)*s,(r+m)*s,s,s);
+    const a=document.createElement('a');a.href=cv.toDataURL('image/png');a.download='QR-carta-'+(S.cfg.nombre||'local').replace(/\W+/g,'-')+'.png';document.body.appendChild(a);a.click();a.remove();toast('QR descargado')},
+  qrprint:()=>{$('#print').innerHTML=`<div class="cartel"><div class="cl1">${esc(S.cfg.nombre||'')}</div><div class="cl2">${esc(S.cfg.lema||'')}</div><div class="clq">${qrSVG(urlCarta())}</div><div class="cl3">Escaneá y mirá la carta</div></div>`;setTimeout(()=>window.print(),100)},
   instalar:()=>{if(!INST)return;INST.prompt();INST.userChoice.finally(()=>{INST=null;render()})},
   copiar:()=>{try{navigator.clipboard.writeText(JSON.stringify(pick(S))).then(()=>toast('Configuración copiada'),()=>toast('No se pudo copiar'))}catch(e){toast('No se pudo copiar')}},
   importar:()=>{let d;try{d=JSON.parse($('#imp').value)}catch(e){}if(!d||!d.cfg)return toast('Ese texto no es una configuración válida');ask('Reemplaza la carta, mesas, eventos, listas y personal. Las ventas no se tocan.',()=>{CFGK.forEach(k=>{if(d[k]!==undefined)S[k]=d[k]});toast('Configuración aplicada')})},
