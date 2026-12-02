@@ -6,6 +6,6 @@ self.addEventListener('fetch',e=>{
   const r=e.request,u=new URL(r.url);
   if(r.method!=='GET'||u.hostname.endsWith('supabase.co'))return;
   if(u.origin!==location.origin&&u.href!==LIB&&!u.hostname.includes('fonts.g'))return;
-  e.respondWith(fetch(u.origin===location.origin?new Request(r,{cache:'no-cache'}):r).then(res=>{if(res.ok){const cp=res.clone();caches.open(C).then(c=>c.put(r,cp))}return res})
+  e.respondWith((u.origin===location.origin?fetch(r.url,{cache:'no-cache',credentials:'same-origin'}):fetch(r)).then(res=>{if(res.ok){const cp=res.clone();caches.open(C).then(c=>c.put(r,cp))}return res})
     .catch(()=>caches.match(r,{ignoreSearch:true}).then(m=>m||(r.mode==='navigate'?caches.match('./index.html'):Response.error()))));
 });
