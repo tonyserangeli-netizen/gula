@@ -158,6 +158,7 @@ pre,.scroll{overflow-x:auto}
 .al{display:flex;gap:14px;align-items:center;background:var(--card);border-radius:14px;padding:12px 14px}.al .n{font-size:30px;min-width:2.2ch;text-align:center;color:var(--ok)}
 .al.poco .n{color:var(--warn)}.al.no .n{color:var(--bad)}.al small{display:block;color:var(--mut);font-size:13px}
 @media(max-width:600px){.sk{grid-template-columns:minmax(0,1fr) auto}.sk .pm{grid-column:1/-1}.sk .pm .btn{flex:1}}
+.codigo{font:900 clamp(30px,6vw,44px)/1.1 Archivo,sans-serif;letter-spacing:.08em;margin:6px 0;color:var(--p)}
 @media(prefers-reduced-motion:reduce){#toast{transition:none}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
@@ -247,7 +248,7 @@ async function cargar(){
   const[lo,ma,it,ve,pt,ch,ci,sa,sm]=rs.map(r=>r.data),c=lo.config||{};
   const N={localId:L,rol:S?.rol||DEV.rol||'mozo',yo:S?.yo||DEV.yo||''};
   CFGK.forEach(k=>N[k]=c[k]??(k==='cfg'?{}:[]));
-  N.evActivo=lo.ev_activo||null;N.caja=lo.caja||{abierta:false};
+  N.codigo=lo.codigo||'';N.evActivo=lo.ev_activo||null;N.caja=lo.caja||{abierta:false};
   N.prep={fecha:lo.prep_fecha||hoy(),plantilla:lo.prep_plantilla||'',tareas:pt.map(r=>({id:r.id,texto:r.texto,antes:r.antes,xp:+r.xp,unidad:r.unidad,hecha:r.hecha,quien:r.quien,hora:ms(r.hora)}))};
   N.abiertas={};ma.forEach(m=>N.abiertas[m.mesa]={t0:ms(m.t0),cuenta:m.cuenta,items:[]});
   it.sort((a,b)=>ms(a.t0)-ms(b.t0)).forEach(r=>{const a=N.abiertas[r.mesa]||(N.abiertas[r.mesa]={t0:ms(r.t0),cuenta:false,items:[]});a.items.push({id:r.id,prod:r.prod,cant:r.cant,nota:r.nota,estado:r.estado,t0:ms(r.t0),tl:ms(r.tl)})});
@@ -314,11 +315,11 @@ function suscribir(){
 const ERR={'Invalid login credentials':'El mail o la contraseña no son correctos.','Email not confirmed':'Todavía no confirmaste el mail. Buscá el correo de confirmación (fijate en spam) y tocá el enlace.','User already registered':'Ese mail ya tiene cuenta: tocá "Entrar".'};
 const trad=m=>ERR[m]||(/at least 6/.test(m)?'La contraseña tiene que tener al menos 6 caracteres.':/rate limit/i.test(m)?'Demasiados intentos seguidos. Esperá un rato y probá de nuevo.':m);
 function sinTabs(){$('#tabs').innerHTML='';$('#who').hidden=true}
-function pantallaLogin(msg,ok){sinTabs();$('#app').innerHTML=`<div class="card login"><h2>Entrá a tu local</h2><p class="mut">Usá el mismo mail y contraseña en todos los celulares y tablets del local: así todos ven lo mismo al mismo tiempo.</p>
-  <form data-act="login"><label>Mail<input name="em" type="email" autocomplete="username" required></label><label>Contraseña<input name="pw" type="password" autocomplete="current-password" required minlength="6"></label>
-  <div class="row"><button class="btn" value="entrar">Entrar</button><button class="btn g" value="crear">Crear cuenta nueva</button></div></form>${msg?`<div class="msg${ok?' ok':''}">${esc(msg)}</div>`:''}</div>`}
-function pantallaCrear(msg){sinTabs();$('#app').innerHTML=`<div class="card login"><h2>Creá tu local</h2><p class="mut">Arrancás con una carta, mesas, eventos y listas de preparación de ejemplo. Después cambiás todo en Ajustes.</p>
-  <form data-act="crear"><label>Nombre del lugar<input name="n" value="GULA" required></label><div class="row"><button class="btn big">Crear local</button></div></form>${msg?`<div class="msg">${esc(msg)}</div>`:''}<div class="row"><button class="btn g sm" data-act="salir">Salir</button></div></div>`}
+function pantallaLogin(msg,ok){sinTabs();$('#app').innerHTML=`<div class="card login"><h2>Bienvenido</h2><p class="mut">No hace falta mail ni contraseña. Cada local tiene un código: con ese código entra cualquier celular, tablet o compu del equipo.</p>
+  <form data-act="unirse"><h3>Ya tengo un código</h3><label>Código del local<input name="c" placeholder="Ej.: GULA-7K3P" autocapitalize="characters" autocomplete="off" required></label><div class="row"><button class="btn big">Entrar al local</button></div></form>
+  <form data-act="crear" style="margin-top:22px;border-top:1px solid var(--line);padding-top:6px"><h3>Crear un local nuevo</h3><p class="mut">Arranca con carta, mesas, insumos, recetas y listas de ejemplo que después cambiás en Ajustes.</p><label>Nombre del lugar<input name="n" value="GULA" required></label><div class="row"><button class="btn g big">Crear local</button></div></form>${msg?`<div class="msg${ok?' ok':''}">${esc(msg)}</div>`:''}</div>`}
+const pantallaCrear=pantallaLogin;
+async function sesion(){const{data:{session}}=await sb.auth.getSession();if(session)return true;const r=await sb.auth.signInAnonymously();if(r.error){pantallaLogin('No se pudo conectar: '+trad(r.error.message));return false}return true}
 async function entrar(){
   const{data:{session}}=await sb.auth.getSession();EMAIL=session?.user?.email||'';
   if(!LOCAL){const r=await sb.from('miembros').select('local_id').limit(1);if(r.error)return pantallaLogin('No se pudo conectar. Revisá internet y probá de nuevo.');
@@ -497,7 +498,7 @@ function inp(id,i,f,v){const a=`data-e="${id}" data-i="${i}" data-f="${f.f}" dat
 const tiposO=(pre)=>[['',pre],...S.tipos.map(t=>[t.id,t.nombre])];
 
 V.ajustes=()=>{
-  const sub=U.sub.ajustes,subs=[['gen','General'],['salon','Salón y mesas'],['carta','Carta'],['eventos','Eventos'],['stock','Insumos y recetas'],['prep','Listas de preparación'],['pers','Personal'],['datos','Cuenta y respaldo']];
+  const sub=U.sub.ajustes,subs=[['gen','General'],['salon','Salón y mesas'],['carta','Carta'],['eventos','Eventos'],['stock','Insumos y recetas'],['prep','Listas de preparación'],['pers','Personal'],['datos','Código y respaldo']];
   let b='';
   if(sub==='gen')b=`<div class="sect"><h3>Tu lugar</h3><div class="grid2"><label>Nombre<input data-cfg="nombre" value="${esc(S.cfg.nombre)}"></label><label>Frase debajo del nombre<input data-cfg="lema" value="${esc(S.cfg.lema)}"></label><label>Color principal<input type="color" data-cfg="primario" value="${esc(S.cfg.primario)}"></label><label>Color de acento<input type="color" data-cfg="acento" value="${esc(S.cfg.acento)}"></label><label>Símbolo de moneda<input data-cfg="moneda" value="${esc(S.cfg.moneda)}"></label><label>Minutos de tolerancia antes de marcar un plato atrasado<input type="number" inputmode="numeric" data-cfg="tolerancia" value="${esc(S.cfg.tolerancia)}"></label><label class="full">Medios de pago, separados por coma<input data-cfg="medios" value="${esc(S.cfg.medios)}"></label></div></div>`;
   if(sub==='salon')b=`<div class="sect"><h3>Zonas</h3><p class="mut">Por ejemplo: bajo techo, al aire libre, barra, terraza.</p>${ed('zonas',()=>S.zonas,[{f:'nombre',l:'Zona'}],()=>({id:uid(),nombre:'Nueva zona'}),'Agregar zona')}</div>
@@ -520,7 +521,7 @@ V.ajustes=()=>{
     ${ed('receta',()=>(S.prods.find(p=>p.id===U.rcSel)||{receta:[]}).receta,[{f:'insumo',l:'Insumo',t:'sel',o:()=>S.insumos.map(i=>[i.id,i.nombre+' ('+i.unidad+')'])},{f:'cant',l:'Cantidad',t:'num'}],()=>({insumo:S.insumos[0]?.id||'',cant:0}),'Agregar ingrediente')}
     <div class="kpis"><div class="kpi"><small>Costo de hacer uno</small><b>${fmt(c)}</b></div><div class="kpi"><small>Precio de venta</small><b>${fmt(pr.precio)}</b></div><div class="kpi${g<50?' alert':''}"><small>Margen</small><b>${Math.round(g)}%</b></div></div></div>`:''}`}
   if(sub==='pers')b=`<div class="sect"><h3>Personal</h3><p class="mut">Cada persona elige su nombre arriba, en "Soy". Así queda registrado quién hizo cada tarea y quién abrió o cerró la caja.</p>${ed('pers',()=>S.personal,[{f:'nombre',l:'Nombre'},{f:'rol',l:'Rol',t:'sel',o:()=>['Mozo','Cocina','Barra','Caja','Encargado','Dueño'].map(r=>[r,r])}],()=>({id:uid(),nombre:'Nueva persona',rol:'Mozo'}),'Agregar persona')}</div>`;
-  if(sub==='datos')b=`<div class="sect"><h3>Tu cuenta</h3><p>Conectado como <b>${esc(EMAIL||'(sin datos)')}</b>.</p><p class="mut">Para sumar un celular o tablet: abrí la app ahí y entrá con este mismo mail y contraseña. Después elegí la vista (Mozo, Cocina…) y, arriba en "Soy", quién lo usa.</p><div class="row"><button class="btn g" data-act="salir">Cerrar sesión en este dispositivo</button></div></div>
+  if(sub==='datos')b=`<div class="sect"><h3>Código del local</h3><p class="codigo">${esc(S.codigo||'(cargando)')}</p><p class="mut">Para sumar a alguien (otro celular, tablet o compu, en cualquier lugar): pasale el enlace de la app y este código. Cuidalo como una contraseña: quien lo tenga entra al local.</p><div class="row"><button class="btn" data-act="copcod">Copiar enlace y código</button><button class="btn g" data-act="salir">Salir de este dispositivo</button></div></div>
   <div class="sect"><h3>Instalar como app</h3><p class="mut">Queda un ícono de ${esc(S.cfg.nombre||"la app")} en la pantalla de inicio y se abre a pantalla completa, como cualquier app.</p>${INST?`<div class="row"><button class="btn" data-act="instalar">Instalar en este dispositivo</button></div>`:`<p class="mut"><b>Android (Chrome):</b> menú ⋮ → "Instalar app" o "Agregar a la pantalla principal".<br><b>iPhone (Safari):</b> botón Compartir → "Agregar a inicio".</p>`}</div>
   <div class="sect"><h3>Copia de la configuración</h3><p class="mut">Copiá la carta, mesas, eventos, listas y personal para guardarlos o usarlos en otro local. Las ventas quedan guardadas en internet.</p><div class="row"><button class="btn" data-act="copiar">Copiar configuración</button></div><label>Pegar una configuración copiada<textarea id="imp" rows="4"></textarea></label><div class="row"><button class="btn g" data-act="importar">Usar esta configuración</button><button class="btn g" data-act="reset">Volver a la carta y salón de ejemplo</button></div></div>`;
   return`<div class="subt">${subs.map(([k,l])=>`<button class="pill${sub===k?' on':''}" data-act="sub" data-k="ajustes" data-v="${k}">${l}</button>`).join('')}</div>${b}`;
@@ -565,11 +566,12 @@ const CLICK={
     S.caja={abierta:false};closeModal();toast('Caja cerrada. El resumen ya está en el panel del dueño')},
   del:b=>{const L=EDS[b.dataset.e]?.get();if(L)L.splice(+b.dataset.i,1)},
   addrow:b=>{const E=EDS[b.dataset.e];if(E)E.get().push(E.make())},
+  copcod:()=>{const t='App '+(S.cfg.nombre||'')+': '+location.href.split('#')[0]+'\nCódigo del local: '+S.codigo;try{navigator.clipboard.writeText(t).then(()=>toast('Copiado: pegalo en WhatsApp'),()=>toast('No se pudo copiar'))}catch(e){toast('No se pudo copiar')}},
   instalar:()=>{if(!INST)return;INST.prompt();INST.userChoice.finally(()=>{INST=null;render()})},
   copiar:()=>{try{navigator.clipboard.writeText(JSON.stringify(pick(S))).then(()=>toast('Configuración copiada'),()=>toast('No se pudo copiar'))}catch(e){toast('No se pudo copiar')}},
   importar:()=>{let d;try{d=JSON.parse($('#imp').value)}catch(e){}if(!d||!d.cfg)return toast('Ese texto no es una configuración válida');ask('Reemplaza la carta, mesas, eventos, listas y personal. Las ventas no se tocan.',()=>{CFGK.forEach(k=>{if(d[k]!==undefined)S[k]=d[k]});toast('Configuración aplicada')})},
   reset:()=>ask('Vuelve la carta, mesas, eventos, listas y personal a los de ejemplo. Las ventas no se tocan.',()=>{const b=baseConfig(S.cfg.nombre);CFGK.forEach(k=>{if(k!=='cfg')S[k]=b[k]});toast('Ejemplo cargado')}),
-  salir:()=>ask(Q.length?'Hay '+Q.length+' cambios sin guardar en este dispositivo y se van a perder.':'Vas a cerrar sesión en este dispositivo.',async()=>{await sb.auth.signOut();['gula-local','gula-cache','gula-cola'].forEach(k=>LS.set(k,null));location.reload()}),
+  salir:()=>ask(Q.length?'Hay '+Q.length+' cambios sin guardar en este dispositivo y se van a perder.':'Vas a salir del local en este dispositivo. Para volver vas a necesitar el código ('+(S?.codigo||'')+').',async()=>{await sb.auth.signOut();['gula-local','gula-cache','gula-cola'].forEach(k=>LS.set(k,null));location.reload()}),
   askyes:()=>{const f=U.askFn;U.askFn=null;closeModal();f&&f()}
 };
 function render(){
@@ -617,18 +619,17 @@ document.addEventListener('input',e=>{if(e.target.dataset.act==='contado'){U.con
 document.addEventListener('focusout',()=>{if(pend)setTimeout(()=>{if(pend&&!escribiendo())pintar()},60)});
 document.addEventListener('submit',async e=>{
   const f=e.target,a=f.dataset.act;e.preventDefault();
-  if(a==='login'){const modo=e.submitter?.value||'entrar',em=f.em.value.trim(),pw=f.pw.value;
-    f.querySelectorAll('button').forEach(b=>b.disabled=true);
-    const r=modo==='crear'?await sb.auth.signUp({email:em,password:pw}):await sb.auth.signInWithPassword({email:em,password:pw});
-    if(r.error)return pantallaLogin(trad(r.error.message));
-    if(modo==='crear'&&!r.data.session)return pantallaLogin('Listo. Te mandamos un mail a '+em+' para confirmar la cuenta. Tocá el enlace del mail (aunque después la página que abre no cargue) y volvé acá a tocar "Entrar".',true);
-    LOCAL=null;S=null;Q=[];LS.set('gula-local',null);LS.set('gula-cache',null);LS.set('gula-cola',null);return entrar()}
+  if(a==='unirse'){const c=f.c.value.trim().toUpperCase();f.querySelectorAll('button').forEach(b=>b.disabled=true);
+    if(!await sesion())return;const r=await sb.rpc('unirse_local',{p_codigo:c});
+    if(r.error)return pantallaLogin(/incorrecto/i.test(r.error.message)?'Ese código no existe. Revisalo (letras y números, con el guion).':'No se pudo entrar: '+r.error.message);
+    LOCAL=r.data;S=null;Q=[];LS.set('gula-local',LOCAL);LS.set('gula-cache',null);LS.set('gula-cola',null);return entrar()}
   if(a==='crear'){const n=f.n.value.trim()||'Mi local',base=baseConfig(n);f.querySelector('button').disabled=true;
+    if(!await sesion())return;
     const r=await sb.rpc('crear_local',{p_nombre:n,p_config:pick(base)});if(r.error)return pantallaCrear('No se pudo crear: '+r.error.message);
     LOCAL=r.data;LS.set('gula-local',LOCAL);
     await sb.from('prep_tareas').insert(base.plantillas[0].tareas.map((t,i)=>({id:uid()+uid(),local_id:LOCAL,texto:t.texto,antes:t.antes,xp:t.xp,unidad:t.unidad,orden:i})));
     await sb.from('locales').update({prep_fecha:hoy(),prep_plantilla:'t1'}).eq('id',LOCAL);
-    S=null;DEV.rol='ajustes';return entrar()}
+    S=null;DEV.rol='ajustes';U.sub.ajustes='datos';return entrar()}
   if(!S)return;const prev=LOCAL?snap():null;
   if(a==='vman'){const pid=f.p.value,q=Math.max(1,Math.round(+f.q.value)||1);if(!(P(pid).receta||[]).length){toast('Ese producto no tiene receta cargada');return}descontar(pid,q,'manual');toast('Descontado del stock: '+q+' × '+P(pid).nombre);render()}
   if(a==='cons'){const q=+String(f.q.value).replace(',','.');if(!(q>0))return toast('Poné una cantidad mayor a cero');mov(f.i.value,-q,f.t.value,f.n.value.trim());toast('Descontado: '+fN(q)+' '+I(f.i.value).unidad+' de '+I(f.i.value).nombre);render()}
