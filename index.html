@@ -363,6 +363,7 @@ async function cartaPublica(){
   <p class="mut" style="text-align:center;margin-top:28px">Precios actualizados al ${new Date().toLocaleString('es-AR',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})}</p></div>`;
 }
 async function boot(){
+  if(new URLSearchParams(location.search).has('salir')){try{if(sb)await sb.auth.signOut()}catch(e){}['gula-local','gula-cache','gula-cola','gula-dispositivo'].forEach(k=>LS.set(k,null));location.replace(location.pathname);return}
   if(PUB){cartaPublica();setInterval(()=>{if(!document.hidden)cartaPublica()},60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)cartaPublica()});return}
   if(!sb){online=false;if(S&&LOCAL){$('#who').hidden=false;render();estado()}else{sinTabs();$('#app').innerHTML='<div class="card login"><h2>Sin conexión</h2><p class="mut">Hace falta internet para abrir la app por primera vez.</p></div>'}
     addEventListener('online',()=>location.reload());return}
